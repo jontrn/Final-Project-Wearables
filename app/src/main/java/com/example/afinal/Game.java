@@ -2,15 +2,18 @@ package com.example.afinal;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
 import android.view.ViewTreeObserver;
 import android.widget.Button;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
@@ -19,11 +22,14 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.google.firebase.firestore.DocumentSnapshot;
+import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 
 import java.util.ArrayList;
 
 public class Game extends AppCompatActivity implements SensorEventListener {
+
+    private static final String TAG = "Game";
 
     private SensorManager sensorManager;
     private Sensor gravitySensor;
@@ -45,6 +51,13 @@ public class Game extends AppCompatActivity implements SensorEventListener {
     private FirebaseFirestore db;
     private long currentVotesLeft = 0;
     private long currentVotesRight = 0;
+    private String currentQuestionId = null;
+
+    private boolean invertTilt = false;
+    private boolean useButtons = false;
+    private boolean updateVotes = false;
+
+    private Button btnLeftSelect, btnRightSelect;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -95,6 +108,16 @@ public class Game extends AppCompatActivity implements SensorEventListener {
 
         btnNextQuestion.setOnClickListener(v -> loadNextTurn());
 
+        SharedPreferences prefs = getSharedPreferences(Settings.PREFS_NAME, MODE_PRIVATE);
+        invertTilt = prefs.getBoolean(Settings.KEY_INVERT_TILT, false);
+        useButtons = prefs.getBoolean(Settings.KEY_USE_BUTTONS, false);
+        updateVotes = prefs.getBoolean(Settings.KEY_UPDATE_VOTES, false);
+
+        btnLeftSelect = findViewById(R.id.leftSelect);
+        btnRightSelect = findViewById(R.id.rightSelect);
+        btnLeftSelect.setOnClickListener(v -> onSelectButtonPressed(true));
+        btnRightSelect.setOnClickListener(v -> onSelectButtonPressed(false));
+
         sensorManager = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
         if (sensorManager != null) {
             gravitySensor = sensorManager.getDefaultSensor(Sensor.TYPE_GRAVITY);
@@ -113,6 +136,12 @@ public class Game extends AppCompatActivity implements SensorEventListener {
         tvStatsLeft.setVisibility(View.GONE);
         tvStatsRight.setVisibility(View.GONE);
         btnNextQuestion.setVisibility(View.GONE);
+
+        // selection buttons are only shown when setting is activated
+        int selectVisibility = useButtons ? View.VISIBLE : View.GONE;
+        btnLeftSelect.setVisibility(selectVisibility);
+        btnRightSelect.setVisibility(selectVisibility);
+        setSelectButtonsEnabled(false); // enabled once the question has loaded
 
         // Update Player text
         String playerName = players.get(currentPlayerIndex % players.size());
@@ -172,6 +201,7 @@ public class Game extends AppCompatActivity implements SensorEventListener {
     }
 
     private void showQuestion(DocumentSnapshot doc) {
+        currentQuestionId = doc.getId();
         String optionA = doc.getString("optionA");
         String optionB = doc.getString("optionB");
 
@@ -183,8 +213,35 @@ public class Game extends AppCompatActivity implements SensorEventListener {
         tvOptionLeft.setText(optionA);
         tvOptionRight.setText(optionB);
         
-        // Ready for sensor input
+        // enable buttons for left/right
+        setSelectButtonsEnabled(true);
         resumeSensor();
+    }
+
+    private void setSelectButtonsEnabled(boolean enabled) {
+        btnLeftSelect.setEnabled(enabled);
+        btnRightSelect.setEnabled(enabled);
+    }
+
+    private void onSelectButtonPressed(boolean choseLeft) {
+        if (isChoiceLocked || currentQuestionId == null) {
+            return;
+        }
+        lockChoice(choseLeft);
+    }
+
+    // increments votesA or votesB for current question (if setting was enabled)
+    private void recordVote(boolean choseLeft) {
+        if (!updateVotes || currentQuestionId == null) {
+            return;
+        }
+
+        String field = choseLeft ? "votesA" : "votesB";
+
+        // Firebase command to increment votesA / votesB
+        db.collection("questions")
+            .document(currentQuestionId)
+            .update(field, FieldValue.increment(1));
     }
 
     private void showError(Exception e) {
@@ -194,12 +251,16 @@ public class Game extends AppCompatActivity implements SensorEventListener {
 
     private void loadNextTurn() {
         currentPlayerIndex++;
+        currentQuestionId = null;
         loadCurrentTurn();
     }
 
     private void lockChoice(boolean choseLeft) {
         isChoiceLocked = true;
         pauseSensor();
+        setSelectButtonsEnabled(false);
+
+        recordVote(choseLeft);
 
         // Snap to full
         if (choseLeft) {
@@ -253,6 +314,7 @@ public class Game extends AppCompatActivity implements SensorEventListener {
         if (isChoiceLocked) return;
 
         float x = event.values[0];
+        if (invertTilt) x = -x; // swap left/right tilt directions
 
         float maxTilt = 8.0f;
         float decayRate = 0.02f;
@@ -286,6 +348,11 @@ public class Game extends AppCompatActivity implements SensorEventListener {
     public void onAccuracyChanged(Sensor sensor, int accuracy) { }
 
     private void resumeSensor() {
+        // tilt controls are disabled in button mode
+        if (useButtons) {
+            return;
+        }
+
         if (sensorManager != null && gravitySensor != null && !isChoiceLocked) {
             sensorManager.registerListener(this, gravitySensor, SensorManager.SENSOR_DELAY_GAME);
         }

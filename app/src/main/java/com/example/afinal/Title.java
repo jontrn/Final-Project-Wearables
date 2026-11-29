@@ -35,6 +35,6 @@ public class Title extends AppCompatActivity {
     }
 
     public void onExitPressed(View view) {
-        finish();
+        finishAffinity();
     }
 }
