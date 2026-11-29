@@ -33,4 +33,8 @@ public class Title extends AppCompatActivity {
         Intent i = new Intent(getBaseContext(), Settings.class);
         startActivity(i);
     }
+
+    public void onExitPressed(View view) {
+        finish();
+    }
 }

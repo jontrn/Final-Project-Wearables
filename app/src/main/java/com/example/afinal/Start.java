@@ -59,11 +59,11 @@ public class Start extends AppCompatActivity {
         btnToggleTeams.setOnClickListener(v -> {
             isTeamMode = !isTeamMode;
             if (isTeamMode) {
-                tvTitle.setText("Teams");
+                tvTitle.setText("Team Game");
                 btnToggleTeams.setText("Solo");
                 teamsDivider.setVisibility(View.VISIBLE);
             } else {
-                tvTitle.setText("Players");
+                tvTitle.setText("Solo Game");
                 btnToggleTeams.setText("Teams");
                 teamsDivider.setVisibility(View.GONE);
             }
