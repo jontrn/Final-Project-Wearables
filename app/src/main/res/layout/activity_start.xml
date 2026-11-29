@@ -5,44 +5,44 @@
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#7294C0"
     tools:context=".Start">
+
+    <Button
+        android:id="@+id/back"
+        android:layout_width="70dp"
+        android:layout_height="50dp"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="16dp"
+        android:backgroundTint="@color/black"
+        android:onClick="onBackPressed"
+        android:textSize="8sp"
+        app:icon="@drawable/arrow"
+        app:iconSize="20dp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
 
     <TextView
         android:id="@+id/tvTitle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="48dp"
-        android:text="Players"
-        android:textSize="36sp"
+        android:text="Solo Game"
         android:textColor="#000000"
+        android:textSize="48sp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
-
-    <View
-        android:id="@+id/titleDivider"
-        android:layout_width="100dp"
-        android:layout_height="3dp"
-        android:layout_marginTop="4dp"
-        android:background="#000000"
-        app:layout_constraintEnd_toEndOf="@+id/tvTitle"
-        app:layout_constraintStart_toStartOf="@+id/tvTitle"
-        app:layout_constraintTop_toBottomOf="@+id/tvTitle" />
+        app:layout_constraintTop_toBottomOf="@+id/back" />
 
     <!-- Line down the middle for teams mode, hidden by default -->
     <View
         android:id="@+id/teamsDivider"
         android:layout_width="3dp"
         android:layout_height="0dp"
-        android:layout_marginTop="16dp"
-        android:layout_marginBottom="16dp"
         android:background="#000000"
         android:visibility="gone"
-        app:layout_constraintBottom_toTopOf="@+id/btnAddPlayer"
+        app:layout_constraintBottom_toBottomOf="@+id/scrollViewPlayers"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/titleDivider" />
+        app:layout_constraintTop_toTopOf="@+id/scrollViewPlayers" />
 
     <ScrollView
         android:id="@+id/scrollViewPlayers"
@@ -53,7 +53,7 @@
         app:layout_constraintBottom_toTopOf="@+id/btnAddPlayer"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/titleDivider">
+        app:layout_constraintTop_toBottomOf="@+id/tvTitle">
 
         <!-- Using a TableLayout to allow 2 columns for teams easily -->
         <TableLayout
@@ -69,7 +69,9 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginBottom="8dp"
-        android:text="Add Player"
+        android:backgroundTint="@color/black"
+        android:text="+ Player"
+        android:textSize="20sp"
         app:layout_constraintBottom_toTopOf="@+id/btnRemovePlayer"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent" />
@@ -79,7 +81,9 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginBottom="32dp"
-        android:text="Remove Player"
+        android:backgroundTint="@color/black"
+        android:text="- Player"
+        android:textSize="20sp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent" />
@@ -90,7 +94,9 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="24dp"
         android:layout_marginBottom="32dp"
+        android:backgroundTint="@color/red"
         android:text="Teams"
+        android:textSize="20sp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent" />
 
@@ -100,8 +106,10 @@
         android:layout_height="wrap_content"
         android:layout_marginEnd="24dp"
         android:layout_marginBottom="32dp"
+        android:backgroundTint="@color/green"
         android:onClick="onStartGamePressed"
         android:text="Next"
+        android:textSize="20sp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 </androidx.constraintlayout.widget.ConstraintLayout>
