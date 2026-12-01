@@ -16,6 +16,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -43,6 +44,9 @@ public class Game extends AppCompatActivity implements SensorEventListener {
     private boolean isTeamMode;
     private int currentPlayerIndex = 0;
     private int[] scores;
+    private int questionLimit = 10;
+    private int answeredQuestions = 0;
+    private boolean gameOver = false;
 
     private float currentLeftFill = 0f;
     private float currentRightFill = 0f;
@@ -86,6 +90,10 @@ public class Game extends AppCompatActivity implements SensorEventListener {
         if (getIntent() != null) {
             players = getIntent().getStringArrayListExtra("PLAYERS");
             isTeamMode = getIntent().getBooleanExtra("IS_TEAM_MODE", false);
+            questionLimit = getIntent().getIntExtra("QUESTION_LIMIT", 10);
+            if (questionLimit != 10 && questionLimit != 20 && questionLimit != 30) {
+                questionLimit = 10;
+            }
         }
         if (players == null) players = new ArrayList<>();
         if (players.isEmpty()) players.add("Player 1");
@@ -250,12 +258,14 @@ public class Game extends AppCompatActivity implements SensorEventListener {
     }
 
     private void loadNextTurn() {
+        if (gameOver || !isChoiceLocked) return;
         currentPlayerIndex++;
         currentQuestionId = null;
         loadCurrentTurn();
     }
 
     private void lockChoice(boolean choseLeft) {
+        if (isChoiceLocked || gameOver || currentQuestionId == null) return;
         isChoiceLocked = true;
         pauseSensor();
         setSelectButtonsEnabled(false);
@@ -306,7 +316,45 @@ public class Game extends AppCompatActivity implements SensorEventListener {
         tvStatsLeft.setVisibility(View.VISIBLE);
         tvStatsRight.setVisibility(View.VISIBLE);
 
+        // Every answered question counts, whether or not a point was awarded.
+        answeredQuestions++;
+        if (answeredQuestions >= questionLimit) {
+            endGame();
+            return;
+        }
         btnNextQuestion.setVisibility(View.VISIBLE);
+    }
+
+    private void endGame() {
+        gameOver = true;
+        pauseSensor();
+        setSelectButtonsEnabled(false);
+        btnNextQuestion.setVisibility(View.GONE);
+
+        int highestScore = 0;
+        for (int score : scores) highestScore = Math.max(highestScore, score);
+
+        int winnerCount = 0;
+        StringBuilder winners = new StringBuilder();
+        StringBuilder finalScores = new StringBuilder();
+        for (int index = 0; index < scores.length; index++) {
+            String name = isTeamMode ? "Team " + (index + 1) : players.get(index);
+            finalScores.append(name).append(": ").append(scores[index]).append("\n");
+            if (scores[index] == highestScore) {
+                if (winnerCount > 0) winners.append(", ");
+                winners.append(name);
+                winnerCount++;
+            }
+        }
+
+        String result = (winnerCount == 1 ? "Winner: " : "Tie: ") + winners;
+        new AlertDialog.Builder(this)
+                .setTitle("Game over")
+                .setMessage(questionLimit + " questions answered\n\n" + result
+                        + "\n\nFinal scores\n" + finalScores)
+                .setCancelable(false)
+                .setPositiveButton("Main Menu", (dialog, which) -> onBackPressed((View) null))
+                .show();
     }
 
     @Override

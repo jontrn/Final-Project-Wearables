@@ -11,6 +11,7 @@ import android.widget.TableRow;
 import android.widget.TextView;
 
 import androidx.activity.EdgeToEdge;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -139,9 +140,19 @@ public class Start extends AppCompatActivity {
             players.add(name);
         }
 
-        Intent i = new Intent(getBaseContext(), Game.class);
-        i.putStringArrayListExtra("PLAYERS", players);
-        i.putExtra("IS_TEAM_MODE", isTeamMode);
-        startActivity(i);
+        view.setEnabled(false);
+        new AlertDialog.Builder(this)
+                .setTitle("How many questions?")
+                .setItems(new String[]{"10 total questions", "20 total questions", "30 total questions"},
+                        (dialog, which) -> {
+                            Intent i = new Intent(getBaseContext(), Game.class);
+                            i.putStringArrayListExtra("PLAYERS", players);
+                            i.putExtra("IS_TEAM_MODE", isTeamMode);
+                            i.putExtra("QUESTION_LIMIT", (which + 1) * 10);
+                            startActivity(i);
+                        })
+                .setNegativeButton("Cancel", null)
+                .setOnDismissListener(dialog -> view.setEnabled(true))
+                .show();
     }
 }
